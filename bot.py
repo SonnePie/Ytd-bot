@@ -241,7 +241,7 @@ def download_audio(url: str, out_path_no_ext: str) -> str:
     # PO token реально проверяется YouTube только для клиента mweb.
     # Без явного указания yt-dlp опрашивает visionos/web, куда токен
     # не подставляется, и получает LOGIN_REQUIRED / "Sign in to confirm..."
-    extractor_args["youtube"] = {"player_client": ["mweb", "web"]}
+    extractor_args["youtube"] = {"player_client": ["mweb", "web", "tv"]}
     ydl_opts["extractor_args"] = extractor_args
 
     # Без этого yt-dlp включает только deno и помечает установленный в образе
