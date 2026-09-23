@@ -237,6 +237,11 @@ def download_audio(url: str, out_path_no_ext: str) -> str:
         # Плагин bgutil-ytdlp-pot-provider читает base_url из extractor_args
         # и сам запрашивает PO token у сервиса перед обращением к YouTube
         extractor_args["youtubepot-bgutilhttp"] = {"base_url": [POT_PROVIDER_URL]}
+
+    # PO token реально проверяется YouTube только для клиента mweb.
+    # Без явного указания yt-dlp опрашивает visionos/web, куда токен
+    # не подставляется, и получает LOGIN_REQUIRED / "Sign in to confirm..."
+    extractor_args["youtube"] = {"player_client": ["mweb", "web"]}
     ydl_opts["extractor_args"] = extractor_args
 
     # Без этого yt-dlp включает только deno и помечает установленный в образе
