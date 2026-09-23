@@ -1,7 +1,14 @@
 aiogram>=3.4,<4
-yt-dlp>=2025.1.1
+# Плагину 2.x нужны поля video_webpage / internal_client_name в PoTokenRequest,
+# они появились в yt-dlp 2026.x — со старыми версиями PO token не выдаётся.
+yt-dlp>=2026.8.19
 python-dotenv>=1.0
 # Плагин запрашивает PO token у сервиса bgutil-pot-provider.
 # Без него YouTube отвечает "Sign in to confirm you're not a bot"
 # на запросы с IP дата-центра.
-bgutil-ytdlp-pot-provider>=1.1.0
+#
+# МАЖОРНАЯ версия обязана совпадать с тегом образа pot-provider в
+# docker-compose.yml / на Railway: при расхождении плагин сам отклоняет запрос
+# ("major versions are mismatched"), токен не выдаётся и бот снова упирается
+# в bot-check. Поэтому версия закреплена здесь, а не взята как ">=".
+bgutil-ytdlp-pot-provider~=2.0.0

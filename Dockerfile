@@ -24,8 +24,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 # образ без плагина, и YouTube заблокирует запросы. Проверяем импортом —
 # в реестр провайдеры попадают позже, при создании YoutubeDL, поэтому
 # проверять список провайдеров на этапе сборки бессмысленно.
-RUN pip install --no-cache-dir --force-reinstall bgutil-ytdlp-pot-provider \
-    && python -c "import yt_dlp_plugins.extractor.getpot_bgutil_http as m; print('bgutil http provider:', m.__name__)" \
+#
+# Ставим ИМЕННО версию из requirements.txt (-r, а не голое имя пакета): без
+# этого --force-reinstall тянул свежайший релиз с PyPI и молча перетирал
+# закреплённую версию. Плагин тогда расходился по мажорной версии с образом
+# pot-provider, сам отклонял запрос ("major versions are mismatched"), и бот
+# возвращался к "Sign in to confirm you're not a bot".
+RUN pip install --no-cache-dir --force-reinstall \
+        "$(grep -i '^bgutil-ytdlp-pot-provider' requirements.txt)" \
+    && python -c "import yt_dlp_plugins.extractor.getpot_bgutil_http as m; from yt_dlp_plugins.extractor.getpot_bgutil import __version__ as v; print('bgutil http provider:', m.__name__, v)" \
     && node --version
 
 COPY bot.py .

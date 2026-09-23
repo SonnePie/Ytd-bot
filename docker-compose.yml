@@ -18,9 +18,14 @@ services:
       - telegram-bot-api-data:/var/lib/telegram-bot-api
 
   # Выдаёт PO token, без которого YouTube отвечает
-  # "Sign in to confirm you're not a bot" на запросы с IP дата-центра
+  # "Sign in to confirm you're not a bot" на запросы с IP дата-центра.
+  #
+  # Тег закреплён намеренно: мажорная версия обязана совпадать с
+  # bgutil-ytdlp-pot-provider из requirements.txt. С :latest образ и плагин
+  # разъезжаются при очередном релизе, плагин отклоняет запрос по проверке
+  # версий, и бот молча возвращается к bot-check. Обновлять — только парой.
   pot-provider:
-    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.0
     container_name: pot-provider
     restart: unless-stopped
     # Порт наружу не публикуем: сервис нужен только боту внутри сети compose

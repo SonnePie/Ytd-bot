@@ -92,6 +92,15 @@ def _materialize_cookies() -> str | None:
 
 COOKIES_PATH = _materialize_cookies()
 
+def _plugin_version() -> str | None:
+    """Версия установленного плагина bgutil либо None, если его нет."""
+    try:
+        from yt_dlp_plugins.extractor.getpot_bgutil import __version__
+    except ImportError:
+        return None
+    return __version__
+
+
 def _check_pot_plugin() -> None:
     """Проверяет, что модуль плагина bgutil есть в образе. Реестр провайдеров
     здесь читать нельзя — он заполняется только при создании YoutubeDL."""
@@ -104,22 +113,25 @@ def _check_pot_plugin() -> None:
             e,
         )
     else:
-        logger.info("Плагин bgutil установлен.")
+        logger.info("Плагин bgutil установлен, версия %s.", _plugin_version())
 
 
 def _check_pot_provider() -> None:
-    """Проверяет, отвечает ли PO token provider. Приватная сеть Railway
-    работает по IPv6, поэтому сбой здесь — почти всегда сетевая проблема."""
-    import urllib.error
+    """Проверяет, отвечает ли PO token provider и совпадают ли версии плагина
+    и сервера. Приватная сеть Railway работает по IPv6, поэтому сбой связи —
+    почти всегда сетевая проблема.
+
+    Одного HTTP 200 мало: начиная с 1.x плагин сам сверяет версии в /ping и при
+    разных МАЖОРНЫХ версиях отклоняет запрос (PoTokenProviderRejectedRequest).
+    Тогда сервис "жив", но PO token не выдаётся — снаружи это выглядит как
+    обычный bot-check от YouTube."""
+    import json
     import urllib.request
 
     try:
         with urllib.request.urlopen(POT_PROVIDER_URL + "/ping", timeout=10) as resp:
-            logger.info(
-                "PO token provider отвечает: HTTP %s, %s",
-                resp.status,
-                resp.read(200).decode("utf-8", "replace").strip(),
-            )
+            status = resp.status
+            raw = resp.read(2000).decode("utf-8", "replace").strip()
     except Exception as e:
         logger.error(
             "PO token provider НЕДОСТУПЕН по %s (%s: %s). YouTube будет "
@@ -128,6 +140,41 @@ def _check_pot_provider() -> None:
             type(e).__name__,
             e,
         )
+        return
+
+    logger.info("PO token provider отвечает: HTTP %s, %s", status, raw)
+
+    try:
+        server_version = str(json.loads(raw).get("version", "") or "")
+    except ValueError:
+        server_version = ""
+
+    plugin_version = _plugin_version()
+    if not plugin_version or not server_version:
+        logger.warning(
+            "Не удалось сверить версии: плагин=%s, сервер=%s.",
+            plugin_version or "?",
+            server_version or "?",
+        )
+        return
+
+    if server_version.split(".")[0] != plugin_version.split(".")[0]:
+        logger.error(
+            "ВЕРСИИ НЕ СОВПАДАЮТ: плагин %s, сервер %s. При разных мажорных "
+            "версиях плагин отклоняет запрос и PO token НЕ выдаётся — YouTube "
+            "ответит 'not a bot'. Обнови образ pot-provider до %s.",
+            plugin_version,
+            server_version,
+            plugin_version,
+        )
+    elif server_version != plugin_version:
+        logger.warning(
+            "Версии плагина (%s) и сервера (%s) различаются — возможны сбои.",
+            plugin_version,
+            server_version,
+        )
+    else:
+        logger.info("Версии плагина и сервера совпадают: %s", plugin_version)
 
 
 if POT_PROVIDER_URL:
@@ -252,15 +299,22 @@ async def handle_message(message: Message):
     except Exception as e:
         logger.exception("Ошибка при обработке %s", url)
         if any(marker in str(e).lower() for marker in BOT_CHECK_MARKERS):
+            # Повторяем проверку сервиса на месте: чаще всего это не сеть, а
+            # разъехавшиеся версии плагина и pot-provider — в логе сразу видно,
+            # какая именно, и не нужно перезапускать бота ради стартовых строк
             logger.error(
-                "YouTube bot-check. POT_PROVIDER_URL=%r, cookies=%r",
+                "YouTube bot-check. POT_PROVIDER_URL=%r, плагин=%r, cookies=%r",
                 POT_PROVIDER_URL or None,
+                _plugin_version(),
                 COOKIES_PATH,
             )
+            if POT_PROVIDER_URL:
+                _check_pot_provider()
             await status_msg.edit_text(
                 "YouTube вимагає підтвердження, що запит не від бота — таке буває "
                 "для запитів із дата-центру. Адміну варто перевірити сервіс "
-                "PO token (POT_PROVIDER_URL)."
+                "PO token: чи він доступний і чи збігаються версії плагіна та "
+                "образу pot-provider (деталі в логах)."
             )
         else:
             await status_msg.edit_text(f"Не вдалося завантажити аудіо: {e}")
