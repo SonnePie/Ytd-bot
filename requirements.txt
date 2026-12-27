@@ -1,4 +1,4 @@
-aiogram>=3.4,<4
+aiogram==3.31.0
 # Плагину 2.x нужны поля video_webpage / internal_client_name в PoTokenRequest,
 # они появились в yt-dlp 2026.x — со старыми версиями PO token не выдаётся.
 yt-dlp>=2026.8.19
