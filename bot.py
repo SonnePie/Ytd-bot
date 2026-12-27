@@ -38,7 +38,7 @@ POT_PROVIDER_URL = os.getenv("POT_PROVIDER_URL", "").strip()
 
 # YTDLP_VERBOSE=1 включает подробный лог yt-dlp — видно, дошёл ли запрос
 # до PO token provider и что он ответил
-YTDLP_VERBOSE = os.getenv("YTDLP_VERBOSE", "").strip() not in ("", "0", "false")
+YTDLP_VERBOSE = True
 
 # Резервный путь — cookies залогиненного аккаунта. Файл даёт полный доступ к
 # аккаунту, поэтому используй одноразовый профиль, а не основной.
@@ -77,9 +77,11 @@ def _materialize_cookies() -> str | None:
                 with open(COOKIES_FILE, "wb") as fh:
                     fh.write(data)
             except OSError:
-                logger.exception("Не удалось записать cookies в %s", COOKIES_FILE)
+                logger.exception(
+                    "Не удалось записать cookies в %s", COOKIES_FILE)
             else:
-                logger.info("Cookies записаны из YOUTUBE_COOKIES_B64 в %s", COOKIES_FILE)
+                logger.info(
+                    "Cookies записаны из YOUTUBE_COOKIES_B64 в %s", COOKIES_FILE)
                 return COOKIES_FILE
 
     if COOKIES_FILE and os.path.exists(COOKIES_FILE):
@@ -91,6 +93,7 @@ def _materialize_cookies() -> str | None:
 
 
 COOKIES_PATH = _materialize_cookies()
+
 
 def _plugin_version() -> str | None:
     """Версия установленного плагина bgutil либо None, если его нет."""
@@ -188,7 +191,8 @@ elif not COOKIES_PATH:
     )
 
 if USE_LOCAL_API:
-    local_server = TelegramAPIServer.from_base(LOCAL_API_BASE_URL, is_local=True)
+    local_server = TelegramAPIServer.from_base(
+        LOCAL_API_BASE_URL, is_local=True)
     bot = Bot(token=BOT_TOKEN, session=AiohttpSession(api=local_server))
     logger.info(
         "Локальный Bot API Server: %s (лимит %d МБ)", LOCAL_API_BASE_URL, MAX_FILESIZE_MB
@@ -224,6 +228,8 @@ def download_audio(url: str, out_path_no_ext: str) -> str:
         "quiet": not YTDLP_VERBOSE,
         "no_warnings": not YTDLP_VERBOSE,
         "verbose": YTDLP_VERBOSE,
+        "js_runtimes": ["node"], 
+        "remote_components": ["ejs:github"],
     }
     if COOKIES_PATH:
         ydl_opts["cookiefile"] = COOKIES_PATH
@@ -236,7 +242,8 @@ def download_audio(url: str, out_path_no_ext: str) -> str:
     if POT_PROVIDER_URL:
         # Плагин bgutil-ytdlp-pot-provider читает base_url из extractor_args
         # и сам запрашивает PO token у сервиса перед обращением к YouTube
-        extractor_args["youtubepot-bgutilhttp"] = {"base_url": [POT_PROVIDER_URL]}
+        extractor_args["youtubepot-bgutilhttp"] = {
+            "base_url": [POT_PROVIDER_URL]}
 
     # PO token реально проверяется YouTube только для клиента mweb.
     # Без явного указания yt-dlp опрашивает visionos/web, куда токен
