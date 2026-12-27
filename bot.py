@@ -38,7 +38,7 @@ POT_PROVIDER_URL = os.getenv("POT_PROVIDER_URL", "").strip()
 
 # YTDLP_VERBOSE=1 включает подробный лог yt-dlp — видно, дошёл ли запрос
 # до PO token provider и что он ответил
-YTDLP_VERBOSE = True
+YTDLP_VERBOSE = False
 
 # Резервный путь — cookies залогиненного аккаунта. Файл даёт полный доступ к
 # аккаунту, поэтому используй одноразовый профиль, а не основной.
